@@ -19,6 +19,11 @@ import '../../libraries/TokenHelper.sol';
 ///      remainder is not spare input: the fill is sized on the whole `amountIn` and only then
 ///      charged, so re-quoting the venue at `amountIn - amountUnused` returns materially less.
 ///      The venue-level minimum output is 1; KyberSwap's routing layer enforces minReturn.
+///      The pool is approved for exactly `amountIn` and pulls only what it uses, so a clipped fill
+///      leaves the rest of the allowance standing: it is cleared after the fill, so no allowance to
+///      a pool `data` named outlives the hop and the next approval of a token that refuses a
+///      nonzero-to-nonzero approval (USDT) is one write. The input is never pushed: the pool
+///      refuses a pushed input it fills short (`InputUnused`).
 contract EverlongFlammAdapter {
   using TokenHelper for address;
   using CalldataDecoder for bytes;
@@ -58,5 +63,8 @@ contract EverlongFlammAdapter {
     }
 
     amountUnused = amountIn - amountInUsed;
+    // the unpulled rest of the approval, cleared; a token that refuses it keeps the swap, which
+    // the approval above already let through
+    if (amountUnused != 0) tokenIn.trySafeApprove(pool, 0);
   }
 }
