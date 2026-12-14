@@ -58,7 +58,7 @@ interface IUsdFeedTestViews {
 /// @notice Fork test of the adapter against Ethereum's front at block 26,503,412: four fuzzed
 ///         cases, two per listing. Listing 2 (wstETH/USDC) fills from the pool's custody, and the
 ///         adapter takes it through the paid entry. Listing 1 (wstETH/WETH) has a credit mode, and
-///         the adapter takes it through `swapSender` under the standing approval.
+///         the adapter takes it through `swapSender`, approved for exactly the input.
 ///
 /// Ethereum's front is a builder build: a listing fills only in a block in which its maker's
 /// update landed. At this block the maker's quote for listing 2 stands in both directions, so the

@@ -4,8 +4,6 @@ pragma solidity ^0.8.0;
 
 import './IPropAMMFront.sol';
 
-import 'openzeppelin-contracts/contracts/interfaces/IERC20.sol';
-
 import '../../libraries/CalldataDecoder.sol';
 import '../../libraries/TokenHelper.sol';
 
@@ -14,9 +12,11 @@ import '../../libraries/TokenHelper.sol';
 ///         fills of one listing, either direction of its pair.
 /// @dev Fills through the front the listing trades on. The front names the pool to pay for a
 ///      listing (`payPoolOf`); where it names none, the listing fills through the front's
-///      allowance entry, `swapSender`, under a standing approval: the adapter approves the front for
-///      the maximum once per token, and again only when the allowance falls under `amountIn`. Every entry fills the whole input or reverts and pays `recipient` directly. The
-///      venue-level minimum output is 1; KyberSwap's routing layer enforces minReturn.
+///      allowance entry, `swapSender`, approved for exactly `amountIn`, which the entry pulls
+///      whole, so no allowance outlives the call. No standing approval: the front is named by
+///      `data`, and this code runs in the executor's frame, which holds tokens between calls. Every
+///      entry fills the whole input or reverts and pays `recipient` directly. The venue-level
+///      minimum output is 1; KyberSwap's routing layer enforces minReturn.
 contract EfficientPropAdapter {
   using TokenHelper for address;
   using CalldataDecoder for bytes;
@@ -44,9 +44,7 @@ contract EfficientPropAdapter {
       amountOut =
         front.swapExactInPaid(tokenIn, tokenOut, amountIn, 1, recipient, block.timestamp, listing);
     } else {
-      if (IERC20(tokenIn).allowance(address(this), address(front)) < amountIn) {
-        tokenIn.forceApprove(address(front), type(uint256).max);
-      }
+      tokenIn.forceApprove(address(front), amountIn);
       amountOut =
         front.swapSender(tokenIn, tokenOut, amountIn, 1, recipient, block.timestamp, listing);
     }
