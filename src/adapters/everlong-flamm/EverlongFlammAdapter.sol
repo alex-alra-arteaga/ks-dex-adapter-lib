@@ -23,6 +23,9 @@ contract EverlongFlammAdapter {
   using TokenHelper for address;
   using CalldataDecoder for bytes;
 
+  /// @notice `data` named a kind other than 0, 1 or 2.
+  error UnknownKind(uint256 kind);
+
   /// @notice Execute an exact-input fill against a FLAMM pool.
   /// @param data ABI-encoded: (address pool, uint256 kind) — 0 = swap, 1 = leverUp, 2 = leverDown
   /// @param amountIn Amount of tokenIn (already in this contract)
@@ -40,6 +43,7 @@ contract EverlongFlammAdapter {
   ) external payable returns (uint256 amountUnused, uint256 amountOut) {
     address pool = data.decodeAddress(0);
     uint256 kind = data.decodeUint256(1); // 0 = swap, 1 = leverUp, 2 = leverDown
+    if (kind > 2) revert UnknownKind(kind);
 
     tokenIn.forceApprove(pool, amountIn);
 
